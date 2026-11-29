@@ -1,7 +1,6 @@
 # vim-math
 
-LaTeX and Lean Unicode input for Vim and Neovim. The companion plugin for IRC
-is [irssi-math](https://github.com/ikanher/irssi-math).
+LaTeX and Lean Unicode input for Vim and Neovim.
 
 ## Demo
 
