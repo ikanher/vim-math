@@ -1,5 +1,21 @@
 # vim-math
 
+LaTeX and Lean Unicode input for Vim and Neovim. The companion plugin for IRC
+is [irssi-math](https://github.com/ikanher/irssi-math).
+
+## Demo
+
+![Vim renders LaTeX, Tab restores the source, and a second expression renders on the same line.](docs/vim-math.svg)
+
+### Integral with limits
+
+The quarter-circle integral combines limits, a square root, a power, and a
+fraction in one expression.
+
+![Vim converts the quarter-circle integral to Unicode.](docs/vim-math-integral.svg)
+
+## Use
+
 Type a LaTeX command or Lean shortcut in Insert mode and press Tab. To convert
 a whole expression as you type, enclose it in `$$…$$`. The final `$` triggers
 conversion, for example `$$\int_{0}^{1} x^2\,dx$$` becomes `∫₀¹ x² dx`.
