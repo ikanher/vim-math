@@ -3,6 +3,9 @@
 Type a LaTeX command or Lean shortcut in Insert mode and press Tab. To convert
 a whole expression as you type, enclose it in `$$…$$`. The final `$` triggers
 conversion, for example `$$\int_{0}^{1} x^2\,dx$$` becomes `∫₀¹ x² dx`.
+Press Tab immediately after the closing `$$` to restore the exact LaTeX,
+including the delimiters. You can mix literal and rendered expressions on
+the same line.
 
 | Input | Output |
 | --- | --- |
@@ -30,11 +33,11 @@ editor's regular behavior, including Neovim's snippet navigation.
 ## Install
 
 Add this folder with your plugin manager or symlink it into a native package
-directory. For Vim, run:
+directory. Run the commands from the project checkout. For Vim, run:
 
 ~~~sh
 mkdir -p ~/.vim/pack/local/start
-ln -s /home/codex/projects/vim-math ~/.vim/pack/local/start/vim-math
+ln -s "$PWD" ~/.vim/pack/local/start/vim-math
 ~~~
 
 For Neovim, run:
@@ -42,7 +45,7 @@ For Neovim, run:
 ~~~sh
 vim_math_pack="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/local/start"
 mkdir -p "$vim_math_pack"
-ln -s /home/codex/projects/vim-math "$vim_math_pack/vim-math"
+ln -s "$PWD" "$vim_math_pack/vim-math"
 ~~~
 
 Restart the editor after installing. When you have a custom Insert-mode Tab

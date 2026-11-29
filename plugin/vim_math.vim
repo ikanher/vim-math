@@ -14,7 +14,36 @@ let g:loaded_vim_math = 1
 let s:tab_mapping = maparg('<Tab>', 'i', 0, 1)
 let s:snippet_tab = has('nvim')
       \ && get(s:tab_mapping, 'desc', '') ==# 'vim.snippet.jump if active, otherwise <Tab>'
-let s:display_math = '\m\%([\\$]\)\@<!\$\$\(\%([^$\\]\|\\.\)\+\)\$\$$'
+let s:last_auto_expansion = {}
+
+function! s:DisplayMath(before) abort
+  if a:before !~# '\m\$\$$'
+    return [-1, '']
+  endif
+
+  " Pair from the start so a literal span keeps its own closing delimiter.
+  let opening = -1
+  let offset = 0
+  while offset < strlen(a:before)
+    let [token, start, end] = matchstrpos(a:before, '\m\\.\|\$\$', offset)
+    if start < 0
+      break
+    endif
+    let offset = end
+    if token !=# '$$'
+      continue
+    endif
+    if opening < 0
+      let opening = start
+    elseif end == strlen(a:before)
+      let expression = strpart(a:before, opening + 2, start - opening - 2)
+      return [opening, vim_math#latex#expand(expression, 0)]
+    else
+      let opening = -1
+    endif
+  endwhile
+  return [-1, '']
+endfunction
 
 function! s:DelimitedMath(before, pattern) abort
   let math = matchlist(a:before, a:pattern)
@@ -25,8 +54,11 @@ function! s:DelimitedMath(before, pattern) abort
 endfunction
 
 function! s:Replacement(before) abort
+  let [start, symbol] = s:DisplayMath(a:before)
+  if start >= 0
+    return [start, symbol, -1]
+  endif
   for pattern in [
-        \ s:display_math,
         \ '\m\%([\\$]\)\@<!\$\(\%([^$\\]\|\\.\)\+\)\$$',
         \ '\m\\\@<!\\(\(.\{-}\)\\)$',
         \ ]
@@ -66,13 +98,30 @@ function! s:ReplaceBeforeCursor(line, offset, start, symbol, cursor) abort
   return 1
 endfunction
 
+function! s:InputState() abort
+  return [bufnr('%'), win_getid(), b:changedtick, getpos('.')]
+endfunction
+
+function! s:ExpireAutoExpansion() abort
+  if !empty(s:last_auto_expansion) && s:last_auto_expansion.state != s:InputState()
+    let s:last_auto_expansion = {}
+  endif
+endfunction
+
 function! s:CloseDisplayMath() abort
+  let s:last_auto_expansion = {}
   if !pumvisible() && col('.') > 1
     let line = getline('.')
     let offset = col('.') - 1
     if line[offset - 1] ==# '$'
-      let [start, symbol] = s:DelimitedMath(strpart(line, 0, offset) . '$', s:display_math)
+      let before = strpart(line, 0, offset) . '$'
+      let [start, symbol] = s:DisplayMath(before)
       if s:ReplaceBeforeCursor(line, offset, start, symbol, -1)
+        let s:last_auto_expansion = {
+              \ 'start': start,
+              \ 'source': strpart(before, start),
+              \ 'state': s:InputState(),
+              \ }
         return
       endif
     endif
@@ -81,6 +130,8 @@ function! s:CloseDisplayMath() abort
 endfunction
 
 function! s:Expand(use_tab) abort
+  let previous = s:last_auto_expansion
+  let s:last_auto_expansion = {}
   if a:use_tab && s:snippet_tab && luaeval('vim.snippet.active({ direction = 1 })')
     lua vim.snippet.jump(1)
     return
@@ -89,7 +140,11 @@ function! s:Expand(use_tab) abort
   if !pumvisible()
     let line = getline('.')
     let offset = col('.') - 1
-    let [start, symbol, cursor] = s:Replacement(strpart(line, 0, offset))
+    if !empty(previous) && previous.state == s:InputState()
+      let [start, symbol, cursor] = [previous.start, previous.source, -1]
+    else
+      let [start, symbol, cursor] = s:Replacement(strpart(line, 0, offset))
+    endif
     if s:ReplaceBeforeCursor(line, offset, start, symbol, cursor)
       return
     endif
@@ -106,4 +161,9 @@ if get(g:, 'vim_math_map_tab', 1) && (empty(s:tab_mapping) || s:snippet_tab)
 endif
 if get(g:, 'vim_math_auto_display', 1) && empty(maparg('$', 'i'))
   inoremap <silent> $ <Cmd>call <SID>CloseDisplayMath()<CR>
+  augroup VimMathDisplay
+    autocmd!
+    autocmd CursorMovedI * call <SID>ExpireAutoExpansion()
+    autocmd InsertEnter,InsertLeave,WinLeave,BufLeave * let s:last_auto_expansion = {}
+  augroup END
 endif
