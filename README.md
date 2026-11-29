@@ -48,30 +48,46 @@ editor's regular behavior, including Neovim's snippet navigation.
 
 ## Install
 
-Add this folder with your plugin manager or symlink it into a native package
-directory. Run the commands from the project checkout. For Vim, run:
+Install `ikanher/vim-math` with the plugin manager you already use. It installs
+the plugin and its bundled symbol tables directly from GitHub.
 
-~~~sh
-mkdir -p ~/.vim/pack/local/start
-ln -s "$PWD" ~/.vim/pack/local/start/vim-math
+### vim-plug
+
+Add this inside your [vim-plug](https://github.com/junegunn/vim-plug) block in
+`.vimrc` or Neovim's `init.vim`, then run `:PlugInstall`.
+
+~~~vim
+Plug 'ikanher/vim-math'
 ~~~
 
-For Neovim, run:
+### lazy.nvim
 
-~~~sh
-vim_math_pack="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/local/start"
-mkdir -p "$vim_math_pack"
-ln -s "$PWD" "$vim_math_pack/vim-math"
+Add this entry to your [lazy.nvim plugin specs](https://lazy.folke.io/spec).
+
+~~~lua
+{ "ikanher/vim-math", lazy = false },
 ~~~
 
-Restart the editor after installing. When you have a custom Insert-mode Tab
-mapping, bind the plugin to a free key in your Vim or Neovim configuration.
-You can also use this to choose a different key from the start.
+### Neovim 0.12+ with vim.pack
+
+Add this to `init.lua` for Neovim's [built-in plugin manager](https://neovim.io/doc/user/pack/#vim.pack).
+Confirm the install when Neovim prompts.
+
+~~~lua
+vim.pack.add({ "https://github.com/ikanher/vim-math.git" })
+~~~
+
+### Custom key
+
+If you use a custom Insert-mode Tab mapping, choose a different key in your Vim
+or Neovim configuration. Set the option before the plugin loads.
 
 ~~~vim
 let g:vim_math_map_tab = 0
 imap <F6> <Plug>(VimMathExpand)
 ~~~
+
+## Symbol data
 
 The included [abbreviations.json](abbreviations.json) is the table shipped by
 [lean.nvim](https://github.com/Julian/lean.nvim/blob/527b47e8a2f61968e6af55ad4c5550e70e5b9555/vscode-lean/abbreviations.json).
